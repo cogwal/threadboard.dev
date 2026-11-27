@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thread Board</title>
+  <meta name="description" content="A live board for your coding agents. Every thread is a card, and cards move between lanes on their own.">
+  <meta property="og:title" content="Thread Board">
+  <meta property="og:description" content="A live board for your coding agents. Every thread is a card, and cards move between lanes on their own.">
+  <meta property="og:url" content="https://threadboard.dev">
+  <meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0f12'/%3E%3Crect x='6' y='7' width='5' height='14' rx='1.5' fill='%23f2b84b'/%3E%3Crect x='13.5' y='7' width='5' height='18' rx='1.5' fill='%237aa2f7'/%3E%3Crect x='21' y='7' width='5' height='10' rx='1.5' fill='%2373c991'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --lane: #eceae5;
+      --text: #17181b;
+      --muted: #62646b;
+      --border: #dcd9d2;
+      --accent: #17181b;
+      --accent-text: #ffffff;
+      --needs: #c98a12;
+      --running: #3d6fd9;
+      --ready: #2f8f57;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e0f12;
+        --surface: #1a1c21;
+        --lane: #14161a;
+        --text: #ececee;
+        --muted: #9a9ca4;
+        --border: #2a2d34;
+        --accent: #ececee;
+        --accent-text: #0e0f12;
+        --needs: #f2b84b;
+        --running: #7aa2f7;
+        --ready: #73c991;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: clamp(48px, 10vh, 112px) 16px 48px;
+    }
+    .mark { display: flex; gap: 4px; margin-bottom: 28px; }
+    .mark span { width: 10px; border-radius: 3px; }
+    .mark span:nth-child(1) { height: 26px; background: var(--needs); }
+    .mark span:nth-child(2) { height: 34px; background: var(--running); }
+    .mark span:nth-child(3) { height: 18px; background: var(--ready); }
+    h1 {
+      font-size: clamp(40px, 7vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      margin: 0 0 18px;
+    }
+    .lede {
+      font-size: clamp(18px, 2.4vw, 21px);
+      color: var(--muted);
+      max-width: 34em;
+      margin: 0 0 32px;
+    }
+    .lede strong { color: var(--text); font-weight: 600; }
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity .15s;
+    }
+    .cta:hover { opacity: .85; }
+    .cta:focus-visible { outline: 2px solid var(--running); outline-offset: 3px; }
+    .cta svg { width: 20px; height: 20px; fill: currentColor; }
+
+    .board {
+      margin-top: clamp(48px, 9vh, 88px);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .lane {
+      background: var(--lane);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lane h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 2px 4px 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lane h2::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--dot);
+    }
+    .lane.needs { --dot: var(--needs); }
+    .lane.running { --dot: var(--running); }
+    .lane.ready { --dot: var(--ready); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--dot);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .card b { display: block; font-size: 14px; font-weight: 600; }
+    .card span { display: block; font-size: 13px; color: var(--muted); }
+
+    footer {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 32px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a { color: inherit; }
+
+    @media (max-width: 640px) {
+      .board { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h1>Thread Board</h1>
+    <p class="lede">
+      A live board for your coding agents. Every thread is a card, and cards move between
+      lanes on their own, so you see <strong>what needs you</strong>, <strong>what is running</strong>
+      and <strong>what is ready</strong> at a glance.
+    </p>
+    <a class="cta" href="https://github.com/cogwal/t3code">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      View on GitHub
+    </a>
+
+    <section class="board" aria-label="Example board">
+      <div class="lane needs">
+        <h2>Needs you</h2>
+        <div class="card"><b>Migrate auth to sessions</b><span>Asks: keep the old cookie name?</span></div>
+        <div class="card"><b>Fix flaky upload test</b><span>Wants approval to run the suite</span></div>
+      </div>
+      <div class="lane running">
+        <h2>Running</h2>
+        <div class="card"><b>Dark mode for settings</b><span>Editing theme tokens</span></div>
+        <div class="card"><b>Speed up search index</b><span>Profiling the indexer</span></div>
+        <div class="card"><b>Write release notes</b><span>Reading merged PRs</span></div>
+      </div>
+      <div class="lane ready">
+        <h2>Ready</h2>
+        <div class="card"><b>Paginate the activity feed</b><span>PR open, checks green</span></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    Thread Board is an unofficial fork based on the T3 Code source code. It is not affiliated
+    with, endorsed by, or maintained by T3 Tools, Inc. Source on
+    <a href="https://github.com/cogwal/t3code">GitHub</a>.
+  </footer>
+</body>
+</html>
